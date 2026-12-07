@@ -1,0 +1,24 @@
+name: keepalive
+
+# GitHub は60日間コミットのないリポジトリの定期ワークフローを自動停止する。
+# 毎月1日に空コミットを入れて、おうちコープ注文チェックが止まらないようにする。
+"on":
+  schedule:
+    - cron: '0 0 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Empty commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "chore: keepalive"
+          git push
