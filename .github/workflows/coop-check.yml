@@ -42,17 +42,25 @@
             echo "config.yaml size: $(wc -c < config.yaml) bytes"
 
         - name: Run coop delivery check
+          id: check
           run: |
             mkdir -p _site
             uv run coop-delivery --html _site/index.html
+            # 取得エラー時はページを更新せず、前回の内容を残す
+            if grep -q 'class="order-error"' _site/index.html; then
+              echo "::warning::取得エラーのため、ページは更新しません"
+              echo "ok=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "ok=true" >> "$GITHUB_OUTPUT"
+            fi
 
         - name: Upload Pages artifact
-          if: always()
+          if: steps.check.outputs.ok == 'true'
           uses: actions/upload-pages-artifact@v3
           with:
             path: _site
 
         - name: Deploy to GitHub Pages
-          if: always()
+          if: steps.check.outputs.ok == 'true'
           id: deploy
           uses: actions/deploy-pages@v4
