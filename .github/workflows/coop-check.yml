@@ -21,7 +21,7 @@
       timeout-minutes: 30
       environment:
         name: github-pages
-        url: ${{ steps.deploy.outputs.page_url }}
+        url: ${{ steps.deploy.outputs.page_url || steps.deploy_retry.outputs.page_url }}
 
       steps:
         - uses: actions/checkout@v4
@@ -63,4 +63,15 @@
         - name: Deploy to GitHub Pages
           if: steps.check.outputs.ok == 'true'
           id: deploy
+          continue-on-error: true
+          uses: actions/deploy-pages@v4
+
+        # アップロード直後はartifactが見つからず失敗することがあるため、待って再試行
+        - name: Wait before retry
+          if: steps.check.outputs.ok == 'true' && steps.deploy.outcome == 'failure'
+          run: sleep 60
+
+        - name: Deploy to GitHub Pages (retry)
+          if: steps.check.outputs.ok == 'true' && steps.deploy.outcome == 'failure'
+          id: deploy_retry
           uses: actions/deploy-pages@v4
